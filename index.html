@@ -1162,11 +1162,11 @@ async function sendAI(){
   loader.innerHTML='<div class="dots"><span></span><span></span><span></span></div>';
   area.appendChild(loader); area.scrollTop=area.scrollHeight;
   var SYS='You are a marketing assistant for Novarca, a two-person agency helping small local businesses grow. Be concise, practical, and creative.';
-  var msgs=chats.slice(-12).map(function(m){return{role:m.role==='user'?'user':'assistant',content:m.content};});
+  var msgs=chats.slice(-12).map(function(m){return{role:m.role==='user'?'user':'model',parts:[{text:m.content}]};});
   try{
-    var res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:SYS,messages:msgs})});
+    var res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=AIzaSyB6hebi4Nkn6QwofrUOqFlSr6CTeudRFxc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:SYS}]},contents:msgs})});
     var d=await res.json();
-    var reply=d.content&&d.content.map(function(b){return b.text||'';}).join('')||'Something went wrong.';
+    var reply=d.candidates&&d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts&&d.candidates[0].content.parts[0].text||'Something went wrong.';
     area.removeChild(loader);
     chats.push({role:'ai',content:reply});
     localStorage.setItem(CK, JSON.stringify(chats));
@@ -1486,18 +1486,16 @@ async function sendPres() {
   document.getElementById('pres-msgs').scrollTop = 99999;
 
   try {
-    var res = await fetch('https://api.anthropic.com/v1/messages', {
+    var res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=AIzaSyB6hebi4Nkn6QwofrUOqFlSr6CTeudRFxc', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 4000,
-        system: systemPrompt,
-        messages: [{role: 'user', content: text}]
+        systemInstruction: {parts: [{text: systemPrompt}]},
+        contents: [{role: 'user', parts: [{text: text}]}]
       })
     });
     var data = await res.json();
-    var raw = data.content && data.content.map(function(b) { return b.text || ''; }).join('');
+    var raw = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0].text || '';
 
     loadDiv.remove();
 
